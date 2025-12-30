@@ -8,16 +8,51 @@
 
 module.exports = app => {
 
-    const salvaOrcamento = (req, res) => {
-        if (!req.body.numero || !req.body.vendedor || !req.body.produtos) {
+    const salvaOrcamento = async (req, res) => {
+        if (!req.body.vendedor || !req.body.produtos) {
             return res.status(400).send('Dados incompletos!!')
         }
 
-        app.db('orcamentos')
-            .insert(req.body)
-            .then(_ => res.status(204).send())
-            .catch(err => res.status(400).json(err))
+        // Inicia transação para garantir atomicidade
+        const trx = await app.db.transaction();
+        
+        try {
+            // Busca o próximo número de orçamento de forma atômica
+            // forUpdate() aplica lock pessimista (FOR UPDATE no MySQL)
+            const result = await trx('orcamentos')
+                .max('numero as maxNum')
+                .forUpdate();
+            
+            const maxNumero = result[0];
+            const proximoNumero = (maxNumero.maxNum || 0) + 1;
+            
+            // Insere o orçamento com o número calculado
+            await trx('orcamentos').insert({
+                ...req.body,
+                numero: proximoNumero
+            });
+            
+            // Confirma a transação
+            await trx.commit();
+            
+            // Retorna o número gerado para o frontend
+            res.status(201).json({ numero: proximoNumero });
+            
+        } catch(err) {
+            // Desfaz a transação em caso de erro
+            await trx.rollback();
+            
+            // Verifica se é erro de duplicação (código MySQL)
+            if (err.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({ 
+                    error: 'Número de orçamento já existe. Tente novamente.' 
+                });
+            }
+            
+            console.error('Erro ao salvar orçamento:', err);
+            res.status(400).json(err);
         }
+    }
         
 
     const getOrcamentos = (req, res) => {       
