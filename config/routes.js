@@ -110,6 +110,18 @@ module.exports = app => {
         .all(app.config.passport.authenticate())
         .post(app.api.productsOrc.salvaProductsOrc)
 
+    app.route('/productsOrc/batch')
+        .all(app.config.passport.authenticate())
+        .post(app.api.productsOrc.salvaProductsOrcBatch)
+
+    app.route('/productsOrc/batch/:orcamento')
+        .all(app.config.passport.authenticate())
+        .put(app.api.productsOrc.syncProductsOrc)
+
+    app.route('/productsOrc/orcamento/:orcamento')
+        .all(app.config.passport.authenticate())
+        .get(app.api.productsOrc.getProductsOrcByOrcamento)
+
     app.route('/productsOrc/:orcamento/:codigo')
         .all(app.config.passport.authenticate())
         .get(app.api.productsOrc.getProductsOrc)
