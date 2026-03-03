@@ -55,6 +55,7 @@ module.exports = app => {
             grupo: p.grupo,
             subgrupo: p.subgrupo,
             desconto: p.desconto || 0,
+            desconto_abs: p.desconto_abs || 0,
         }))
 
         try {
@@ -93,6 +94,7 @@ module.exports = app => {
                     grupo: p.grupo,
                     subgrupo: p.subgrupo,
                     desconto: p.desconto || 0,
+                    desconto_abs: p.desconto_abs || 0,
                 }))
 
                 await trx('productsOrc').insert(dadosParaInserir)
